@@ -1,0 +1,38 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}
+    Messages | ShareLoop
+{% endblock %}
+{% block content %}
+    <div class="page-actions">
+        <div>
+            <h1>Messages</h1>
+            <p class="page-description">Keep collection details and questions in one place.</p>
+        </div>
+    </div>
+    <section class="panel inbox-panel">
+        {% if threads %}
+            <ul class="message-inbox">
+                {% for thread in threads %}
+                    <li>
+                        <a href="{{ url_for('messages.thread', thread_id=thread.id) }}">
+                            <span class="avatar" aria-hidden="true">{{ thread.other_name[0] | upper }}</span>
+                            <span class="inbox-copy"><strong>{{ thread.item_name }}</strong>
+                                <span>With {{ thread.other_name }}</span>
+                                <span class="message-preview">{{ thread.body | truncate(120) }}</span></span>
+                            <time class="field-help">{{ thread.created_at }} UTC</time>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="empty">
+                {{ icon("message") }}
+                <h2>No messages yet</h2>
+                <p>Open an item to borrow and choose <strong>Contact lender</strong>.</p>
+                <a class="button primary" href="{{ url_for('browse', type='loan') }}">Browse items to borrow</a>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

@@ -1,0 +1,169 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    Loan agreement | ShareLoop
+{% endblock %}
+{% block content %}
+    {% set is_owner = g.user.id == record.owner_id %}
+    <div class="page-actions">
+        <div>
+            <p class="eyebrow">LOAN AGREEMENT #{{ record.id }}</p>
+            <h1>{{ record.item_name }}</h1>
+            <p>With {{ record.member_username if is_owner else record.owner_username }}</p>
+        </div>
+        <a class="button action"
+           href="{{ url_for('messages.thread', thread_id=record.thread_id) }}">Open conversation</a>
+    </div>
+    <div class="conversation-layout">
+        <section class="panel">
+            <span class="badge available">
+                {% if record.state == "pending" and record.accepted_at %}
+                    Awaiting collection
+                {% elif record.state == "pending" %}
+                    Negotiating
+                {% else %}
+                    {{ record.state | capitalize }}
+                {% endif %}
+            </span>
+            {% if record.dispute_open %}
+                <p class="notice error">An issue is awaiting admin review.</p>
+            {% endif %}
+            <dl class="agreement-facts">
+                <div>
+                    <dt>Lender</dt>
+                    <dd>
+                        <a href="{{ url_for('profiles.view', user_id=record.owner_id) }}">{{ record.owner_username }}</a>
+                    </dd>
+                </div>
+                <div>
+                    <dt>Borrower</dt>
+                    <dd>
+                        <a href="{{ url_for('profiles.view', user_id=record.member_id) }}">{{ record.member_username }}</a>
+                    </dd>
+                </div>
+                <div>
+                    <dt>Collection</dt>
+                    <dd>
+                        {{ record.start_date }}
+                    </dd>
+                </div>
+                <div>
+                    <dt>Return by</dt>
+                    <dd>
+                        {{ record.due_date }}
+                    </dd>
+                </div>
+            </dl>
+            <h2>Conditions · version {{ record.version }}</h2>
+            <p class="description">{{ record.lending_conditions }}</p>
+            <h2 class="section-heading">Collection and return</h2>
+            <p class="description">{{ record.collection_details }}</p>
+            {% if record.exchange_item_id %}
+                <h2 class="section-heading">Temporary exchange</h2>
+                <p>{{ record.member_username }} lends <strong>{{ record.exchange_item_name }}</strong> to {{ record.owner_username }} for the same dates. Both items must be returned.</p>
+            {% endif %}
+            {# Each section displays the next action for the saved loan state. #}
+            {% if record.state == "pending" and not record.accepted_at %}
+                {% if record.proposed_by != g.user.id %}
+                    <form class="listing-form"
+                          method="post"
+                          action="{{ url_for('loans.act', transaction_id=record.id, action='accept') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="version" value="{{ record.version }}">
+                        <label class="check-row">
+                            <input type="checkbox" name="agree" value="yes" required>
+                            <span>I agree to these dates, conditions and any temporary exchange.</span>
+                        </label>
+                        <button class="button primary">Accept these terms</button>
+                    </form>
+                {% else %}
+                    <p class="notice">Waiting for the other person to accept or suggest changes.</p>
+                {% endif %}
+                <details class="proposal-details">
+                    <summary>Suggest different terms</summary>
+                    <form class="listing-form"
+                          method="post"
+                          action="{{ url_for('loans.act', transaction_id=record.id, action='revise') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="version" value="{{ record.version }}">
+                        {% include "_loan_form.html" %}
+                        <button class="button action">Send revised proposal</button>
+                    </form>
+                </details>
+            {% elif record.state == "pending" and record.accepted_at %}
+                <p class="notice">The agreement is accepted. Confirm only when the physical handover has happened.</p>
+                <p>Lender confirmation {{ 'received' if record.owner_handover else 'pending' }} · Borrower confirmation {{ 'received' if record.member_handover else 'pending' }}</p>
+                {% if not (record.owner_handover if is_owner else record.member_handover) %}
+                    <form class="listing-form"
+                          method="post"
+                          action="{{ url_for('loans.act', transaction_id=record.id, action='handover') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="version" value="{{ record.version }}">
+                        <label class="check-row">
+                            <input type="checkbox" name="confirm" value="yes" required>
+                            <span>The item has been handed over, including the exchange item if agreed.</span>
+                        </label>
+                        <button class="button primary">Confirm collection</button>
+                    </form>
+                {% endif %}
+            {% elif record.state == "active" %}
+                {% if (is_owner and record.return_requested) or (not is_owner and not record.return_requested) %}
+                    <form class="listing-form"
+                          method="post"
+                          action="{{ url_for('loans.act', transaction_id=record.id, action='return') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="version" value="{{ record.version }}">
+                        <p class="field-help">Confirm that the main item and any exchange item have been returned to their owners.</p>
+                        <button class="button primary">{{ 'Confirm all items returned' if is_owner else 'Report all items returned' }}</button>
+                    </form>
+                {% else %}
+                    <p>Waiting for {{ 'the borrower to report the return' if is_owner else 'the lender to confirm the return' }}.</p>
+                {% endif %}
+            {% elif record.state == "completed" %}
+                <a class="button action"
+                   href="{{ url_for('profiles.rate', transaction_id=record.id) }}">Leave a rating</a>
+            {% endif %}
+            {% if record.state == "pending" and not record.owner_handover and not record.member_handover %}
+                <form class="listing-form"
+                      method="post"
+                      action="{{ url_for('loans.act', transaction_id=record.id, action='cancel') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="version" value="{{ record.version }}">
+                    <button class="button primary">Cancel this agreement</button>
+                </form>
+            {% endif %}
+            {% if record.state in ["pending", "active"] and not record.dispute_open %}
+                <details class="proposal-details">
+                    <summary>Report an agreement problem</summary>
+                    <form class="listing-form"
+                          method="post"
+                          action="{{ url_for('loans.act', transaction_id=record.id, action='issue') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="version" value="{{ record.version }}">
+                        <div class="field">
+                            <label for="reason">What happened?</label>
+                            <textarea id="reason" name="reason" minlength="10" maxlength="1000" required></textarea>
+                        </div>
+                        <button class="button primary">Send issue to admin</button>
+                    </form>
+                </details>
+            {% endif %}
+        </section>
+        <aside class="panel">
+            {# The timeline comes from saved events, ordered by their database IDs. #}
+            <h2>Agreement activity</h2>
+            <ol class="event-list">
+                {% for entry in events %}
+                    <li>
+                        <strong>{{ entry.action }}</strong>
+                        <p>{{ entry.username }} · {{ entry.created_at }} UTC</p>
+                        <details>
+                            <summary>Details</summary>
+                            <pre>{{ entry.detail }}</pre>
+                        </details>
+                    </li>
+                {% endfor %}
+            </ol>
+        </aside>
+    </div>
+{% endblock %}

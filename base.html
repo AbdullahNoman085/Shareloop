@@ -1,0 +1,85 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en-GB">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="description"
+              content="ShareLoop — buy, borrow and sell new or used things.">
+        <title>
+            {% block title %}
+                ShareLoop
+            {% endblock %}
+        </title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+        <link rel="icon"
+              type="image/png"
+              href="{{ url_for('static', filename='shareloop-logo.png') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='refresh.css') }}">
+    </head>
+    <body>
+        <a class="skip-link" href="#main">Skip to content</a>
+        {# The original logo is displayed as a compact mark beside a readable wordmark. #}
+        <header class="site-header">
+            <div class="shell header-inner">
+                <a class="brand" href="{{ url_for('browse') }}" aria-label="ShareLoop home">
+                    <span class="brand-mark" aria-hidden="true">
+                        <img src="{{ url_for('static', filename='shareloop-logo.png') }}" alt="">
+                    </span>
+                    <span>ShareLoop</span>
+                </a>
+                <nav aria-label="Main">
+                    <a class="nav-link"
+                       href="{{ url_for('browse') }}"{% if request.endpoint in ['browse', 'item_details'] %} aria-current="page"{% endif %}>Browse</a>
+                    {% if g.user %}
+                        <a class="nav-link profile-link" href="{{ url_for('profiles.mine') }}">
+                            <span class="avatar avatar-small" aria-hidden="true">{{ g.user.username[0] | upper }}</span>My profile
+                        </a>
+                        <a class="button primary" href="{{ url_for('add_item') }}">{{ icon("plus") }} Sell or lend</a>
+                        <form action="{{ url_for('accounts.logout') }}" method="post">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="button quiet" type="submit">Log out</button>
+                        </form>
+                    {% else %}
+                        <a class="nav-link" href="{{ url_for('accounts.login') }}">Log in</a>
+                        <a class="button primary" href="{{ url_for('accounts.register') }}">Create account</a>
+                    {% endif %}
+                </nav>
+            </div>
+        </header>
+        <main class="shell" id="main" tabindex="-1">
+            {% for category, message in get_flashed_messages(with_categories=true) %}
+                <p class="notice {{ category }}" role="status">{{ message }}</p>
+            {% endfor %}
+            {% if g.user and request.endpoint and (
+                request.endpoint.startswith("listings.") or request.endpoint.startswith("trades.")
+                or request.endpoint.startswith("offers.") or request.endpoint.startswith("messages.")
+                or request.endpoint.startswith("loans.") or request.endpoint.startswith("moderation.") or request.endpoint == "accounts.security"
+                or request.endpoint == "profiles.edit" or request.endpoint == "profiles.rate"
+            ) %}
+                <div class="account-context">
+                    <span>Your account</span> / <a href="{{ url_for('profiles.mine') }}">{{ g.user.username }}</a>
+                </div>
+                {% include "profile_menu.html" %}
+            {% endif %}
+            {% block content %}
+            {% endblock %}
+        </main>
+        <footer class="site-footer">
+            <div class="shell footer-inner">
+                <div>
+                    <strong>ShareLoop</strong>
+                    <span>Borrow · Buy · Sell</span>
+                </div>
+                <p>
+                    Good things deserve another go.
+                    <br>
+                    <span>Arrange collection and payment directly with the owner.</span>
+                </p>
+            </div>
+        </footer>
+        {% block scripts %}
+        {% endblock %}
+    </body>
+</html>

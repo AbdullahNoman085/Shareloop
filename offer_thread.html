@@ -1,0 +1,69 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    Offer for {{ item.name }} | ShareLoop
+{% endblock %}
+{% block content %}
+    <section class="panel">
+        <h1>Offer for {{ item.name }}</h1>
+        <p><a href="{{ url_for('item_details', item_id=item.id) }}">View listing</a></p>
+        <p>Asking price <strong>{{ item.price_pence | pounds }}</strong></p>
+        {# The agreed price is shown in the private conversation. #}
+        {% if latest.status == "accepted" %}
+            <p class="notice success">Agreed sale price <strong>{{ latest.price_pence | pounds }}</strong></p>
+            {% if sale_record and sale_record.state == "pending" %}
+                <p>The seller must confirm the sale in History before this item is marked sold.</p>
+            {% endif %}
+            <p><a href="{{ url_for('trades.history') }}">View transaction in History</a></p>
+        {% elif latest.status == "pending" and not can_reply %}
+            <p>Waiting for the other person to reply.</p>
+        {% endif %}
+        <ol class="offer-history">
+            {% for entry in history %}
+                <li>
+                    <a href="{{ url_for('profiles.view', user_id=entry.proposed_by) }}"><strong>{{ entry.author_name }}</strong></a>
+                    offered {{ entry.price_pence | pounds }}
+                    · {{ entry.status | capitalize }} · {{ entry.created_at }} UTC
+                    {% if entry.note %}
+                        <p class="description">{{ entry.note }}</p>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+        {# Keep counteroffers in their own form so Enter cannot accept the offer. #}
+        {% if can_reply %}
+            {% set reply_url = url_for('offers.thread', item_id=item.id, buyer_id=buyer_id) %}
+            <form class="form-actions" action="{{ reply_url }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="offer_id" value="{{ latest.id }}">
+                <button class="button primary" name="decision" value="accept" type="submit">
+                    Accept {{ latest.price_pence | pounds }}
+                </button>
+                <button class="button action" name="decision" value="decline" type="submit">Decline</button>
+            </form>
+            <form class="listing-form" action="{{ reply_url }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="offer_id" value="{{ latest.id }}">
+                <div class="field">
+                    <label for="counter-amount">Counteroffer (£)</label>
+                    <input id="counter-amount"
+                           name="amount"
+                           type="number"
+                           step="0.01"
+                           min="0.01"
+                           max="1000000"
+                           required>
+                </div>
+                <div class="field">
+                    <label for="counter-note">Note (optional)</label>
+                    <textarea id="counter-note" name="note" maxlength="300" rows="3"></textarea>
+                </div>
+                <div>
+                    <button class="button action" name="decision" value="counter" type="submit">
+                        Send counteroffer
+                    </button>
+                </div>
+            </form>
+        {% endif %}
+    </section>
+{% endblock %}

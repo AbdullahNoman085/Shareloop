@@ -1,0 +1,108 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    History | ShareLoop
+{% endblock %}
+{% block content %}
+    <h1>History</h1>
+    <p class="field-help">Your purchases, sales, loans and requests. Agree loan terms and confirm collection together before an item goes on loan.</p>
+    {# Every row keeps its own item snapshot and the two participating accounts. #}
+    <div class="activity-list">
+        {% for record in records %}
+            {% set is_owner = record.owner_id == g.user.id %}
+            {% set other_id = record.member_id if is_owner else record.owner_id %}
+            {% set other_name = record.member_name if is_owner else record.owner_name %}
+            <article class="panel">
+                <div class="listing-meta">
+                    <span>
+                        {% if record.kind == "sale" %}
+                            {{ "Sale" if is_owner else "Purchase" }}
+                        {% else %}
+                            {{ "Lending" if is_owner else "Borrowing" }}
+                        {% endif %}
+                    </span>
+                    <strong>
+                        {% if record.state == "pending" %}
+                            Awaiting owner approval
+                        {% elif record.state == "active" %}
+                            On loan
+                        {% else %}
+                            {{ record.state | capitalize }}
+                        {% endif %}
+                    </strong>
+                </div>
+                <h2>
+                    <a href="{{ url_for('item_details', item_id=record.item_id) }}">{{ record.item_name }}</a>
+                </h2>
+                <p>With <a href="{{ url_for('profiles.view', user_id=other_id) }}">{{ other_name }}</a></p>
+                {% if record.kind == "sale" %}
+                    <p>Agreed price <strong>{{ record.price_pence | pounds }}</strong></p>
+                {% endif %}
+                {% if record.lending_conditions %}
+                    <details>
+                        <summary>Agreed lending conditions</summary>
+                        <p class="description">{{ record.lending_conditions }}</p>
+                    </details>
+                {% endif %}
+                <p class="field-help">Recorded {{ record.created_at }} UTC</p>
+                {% if record.kind == "loan" and record.has_agreement %}
+                    <a class="button primary"
+                       href="{{ url_for('loans.detail', transaction_id=record.id) }}">Open loan agreement</a>
+                {% elif record.kind == "loan" and record.state == "pending" %}
+                    <p>This earlier request needs new agreed terms. Ask the admin to close it, then start through Messages.</p>
+                {% elif record.state == "pending" %}
+                    <form class="form-actions"
+                          method="post"
+                          action="{{ url_for('trades.manage', transaction_id=record.id, action='approve' if is_owner else 'cancel') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="button primary" type="submit">
+                            {% if is_owner %}
+                                {{ "Confirm sale" if record.kind == "sale" else "Approve loan" }}
+                            {% else %}
+                                Cancel request
+                            {% endif %}
+                        </button>
+                    </form>
+                    {% if is_owner %}
+                        <form class="inline-form"
+                              method="post"
+                              action="{{ url_for('trades.manage', transaction_id=record.id, action='decline') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="button action" type="submit">Decline</button>
+                        </form>
+                    {% endif %}
+                {% elif record.state == "active" %}
+                    {% if record.return_requested %}
+                        <p>The borrower reported a return. The lender must confirm receipt.</p>
+                    {% endif %}
+                    {% if is_owner or not record.return_requested %}
+                        <form method="post"
+                              action="{{ url_for('trades.manage', transaction_id=record.id, action='return') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="button primary" type="submit">{{ "Confirm item returned" if is_owner else "Report item returned" }}</button>
+                        </form>
+                    {% endif %}
+                {% elif record.state == "completed" %}
+                    {% if record.kind == "sale" and not record.member_confirmed %}
+                        {% if not is_owner %}
+                            <form method="post"
+                                  action="{{ url_for('trades.manage', transaction_id=record.id, action='receive') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="button primary">Confirm item received</button>
+                            </form>
+                        {% else %}
+                            <p>Waiting for the buyer to confirm receipt before ratings open.</p>
+                        {% endif %}
+                    {% elif record.already_rated %}
+                        <a href="{{ url_for('profiles.view', user_id=other_id) }}">View rating on profile</a>
+                    {% else %}
+                        <a class="button action"
+                           href="{{ url_for('profiles.rate', transaction_id=record.id) }}">Rate {{ other_name }}</a>
+                    {% endif %}
+                {% endif %}
+            </article>
+        {% else %}
+            <p>No activity yet. Your purchases, sales and loans will appear here.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

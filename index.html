@@ -1,0 +1,97 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_listing_card.html" import listing_card %}
+{% block title %}
+    Browse items | ShareLoop
+{% endblock %}
+{% block content %}
+    <header class="browse-hero">
+        <div class="hero-copy">
+            <p class="eyebrow">BORROW · BUY · SELL</p>
+            <h1>
+                Good things
+                <br>
+                deserve another
+                <br>
+                <em>go around.</em>
+            </h1>
+            <p>
+                Find what you need. Share what you have.
+                <br>
+                A little less buying, a lot more possibility.
+            </p>
+            <div class="form-actions">
+                <a class="button primary" href="{{ url_for('browse', type='loan') }}#discover">Find something to borrow</a><a class="hero-sell" href="{{ url_for('add_item') }}">Sell or lend an item</a>
+            </div>
+        </div>
+        <div class="hero-image">
+            <img src="{{ url_for('static', filename='sharing-shelf.webp') }}"
+                 alt="A drill, tape measure and camera on a workshop shelf">
+            <span class="image-caption">For the things you only need sometimes.</span>
+        </div>
+    </header>
+    <div class="discovery-bar" id="discover">
+        <div>
+            <h2>What are you looking for?</h2>
+            <p>Search the latest things people are sharing.</p>
+        </div>
+    </div>
+    <form class="browse-search"
+          action="{{ url_for('browse') }}"
+          method="get"
+          role="search">
+        <label class="visually-hidden" for="search">Search items</label>
+        {{ icon("search") }}
+        <input id="search"
+               name="q"
+               type="search"
+               placeholder="Search for a bike, a drill, a desk…"
+               maxlength="80"
+               value="{{ search_query }}"
+               autocomplete="off">
+        {% if listing_type != "all" %}
+            <input type="hidden" name="type" value="{{ listing_type }}">
+        {% endif %}
+        <button class="button primary" type="submit">Search</button>
+    </form>
+    <nav class="filters" aria-label="Listing type">
+        {% for value, label in [("all", "All listings"), ("sale", "Buy"), ("loan", "Borrow")] %}
+            <a class="filter-{{ value }}"
+               href="{{ url_for('browse', type=value, q=search_query) }}"{% if listing_type == value %} aria-current="page"{% endif %}>
+                {% if value == "loan" %}
+                    {{ icon("loop") }}
+                {% endif %}
+                {{ label }}
+            </a>
+        {% endfor %}
+    </nav>
+    <div class="results-heading">
+        <h2>
+            {{ 'Search results' if search_query else 'Latest listings' }} <span>{{ items | length }}</span>
+        </h2>
+        <p>Newest first</p>
+    </div>
+    {% if items %}
+        <div class="listings">
+            {% for item in items %}
+                {{ listing_card(item, show_owner=true) }}
+            {% endfor %}
+        </div>
+    {% else %}
+        <section class="panel empty">
+            {{ icon("search" if search_query else "list") }}
+            <h2>
+                {{ "No matching listings" if search_query or listing_type != "all" else "No listings yet" }}
+            </h2>
+            <p>{{ "Try another search or browse a different listing type." if search_query else "The first listing could be yours. Add something to sell or lend." }}</p>
+            {% if search_query %}
+                <a class="button action" href="{{ url_for('browse', type=listing_type) }}">Clear search</a>
+            {% elif g.user %}
+                <a class="button primary" href="{{ url_for('add_item') }}">Post an item</a>
+            {% else %}
+                <a class="button primary" href="{{ url_for('accounts.register') }}">Create an account to post</a>
+            {% endif %}
+        </section>
+    {% endif %}
+{% endblock %}

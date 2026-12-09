@@ -1,0 +1,42 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    Account security | ShareLoop
+{% endblock %}
+{% block content %}
+    <section class="panel form-panel">
+        <h1>Account security</h1>
+        <p>Recovery email: {{ g.user.email or "Not set on this older account" }}</p>
+        {% if error %}
+            <p class="notice error" role="alert">{{ error }}</p>
+        {% endif %}
+        <h2 class="section-heading">Change password</h2>
+        <form class="listing-form" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="password">
+            <div class="field">
+                <label for="old-password">Current password</label>
+                <input id="old-password"
+                       type="password"
+                       name="password"
+                       autocomplete="current-password"
+                       maxlength="128"
+                       required>
+            </div>
+            <div class="field">
+                <label for="new-password">New passphrase</label>
+                <input id="new-password"
+                       type="password"
+                       name="new_password"
+                       autocomplete="new-password"
+                       minlength="15"
+                       maxlength="128"
+                       required>
+                <p class="field-help">Use 15 or more characters. This signs out all existing sessions.</p>
+            </div>
+            <div>
+                <button class="button primary">Change password</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

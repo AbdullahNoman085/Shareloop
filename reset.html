@@ -1,0 +1,30 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    Reset password | ShareLoop
+{% endblock %}
+{% block content %}
+    <section class="panel form-panel">
+        <h1>Choose a new passphrase</h1>
+        {% if error %}
+            <p class="notice error" role="alert">{{ error }}</p>
+        {% endif %}
+        <form class="listing-form" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field">
+                <label for="password">New passphrase</label>
+                <input id="password"
+                       name="password"
+                       type="password"
+                       autocomplete="new-password"
+                       minlength="15"
+                       maxlength="128"
+                       required>
+                <p class="field-help">Use 15 to 128 characters. All earlier sessions will be signed out.</p>
+            </div>
+            <div>
+                <button class="button primary">Reset password</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

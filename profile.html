@@ -1,0 +1,77 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_listing_card.html" import listing_card %}
+{% block title %}
+    {{ account.username }} | ShareLoop
+{% endblock %}
+{% block content %}
+    <section class="profile-header">
+        <span class="avatar avatar-large" aria-hidden="true">{{ account.username[0] | upper }}</span>
+        <div class="profile-intro">
+            <h1>{{ account.username }}</h1>
+            <p class="profile-role">{{ "Site admin" if account.is_admin else "ShareLoop member" }}</p>
+            {% if account.bio %}
+                <p class="description">{{ account.bio }}</p>
+            {% endif %}
+        </div>
+        <div class="profile-summary">
+            <p class="profile-rating">
+                {% if summary["count"] %}
+                    {{ icon("star") }} <strong>{{ "%.1f" | format(summary.average) }}/5</strong> <span>{{ summary["count"] }} {{ 'rating' if summary['count'] == 1 else 'ratings' }}</span>
+                {% else %}
+                    No ratings yet
+                {% endif %}
+            </p>
+            {% if g.user and g.user.id == account.id %}
+                <div class="form-actions">
+                    <a class="button action" href="{{ url_for('profiles.edit') }}">Edit profile</a>
+                    {% if g.user.is_admin %}
+                        <a class="button primary" href="{{ url_for('moderation.dashboard') }}">Admin panel</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </section>
+    {% if g.user and g.user.id == account.id %}
+        {% include "profile_menu.html" %}
+    {% endif %}
+    <div class="results-heading">
+        <h2>
+            Available items <span>{{ items | length }}</span>
+        </h2>
+    </div>
+    <div class="listings">
+        {% for item in items %}
+            {{ listing_card(item) }}
+        {% else %}
+            <p class="section-empty">No available items.</p>
+        {% endfor %}
+    </div>
+    <h2 class="section-heading">Ratings and reviews</h2>
+    <div class="review-list">
+        {% for review in reviews %}
+            <article class="review">
+                <div class="review-heading">
+                    <a href="{{ url_for('profiles.view', user_id=review.reviewer_id) }}">
+                        <span class="avatar avatar-small" aria-hidden="true">{{ review.reviewer_name[0] | upper }}</span>{{ review.reviewer_name }}</a>
+                    <span class="rating-inline">{{ icon("star") }} <strong>{{ review.stars }}/5</strong></span>
+                </div>
+                <p class="field-help">
+                    {{ review.item_name }} ·
+                    {% if review.kind == "sale" %}
+                        {{ "Seller" if review.owner_id == account.id else "Buyer" }} review
+                    {% else %}
+                        {{ "Lender" if review.owner_id == account.id else "Borrower" }} review
+                    {% endif %}
+                </p>
+                {% if review.comment %}
+                    <p class="description">{{ review.comment }}</p>
+                {% endif %}
+                <p class="field-help">{{ review.created_at }} UTC</p>
+            </article>
+        {% else %}
+            <p class="section-empty">No reviews yet.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

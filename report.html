@@ -1,0 +1,24 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    Report listing | ShareLoop
+{% endblock %}
+{% block content %}
+    <section class="panel form-panel">
+        <h1>Report {{ item.name }}</h1>
+        <p>Describe the concern for the admin. Reports are private. Avoid including passwords or bank details.</p>
+        {% if error %}
+            <p class="notice error" role="alert">{{ error }}</p>
+        {% endif %}
+        <form class="listing-form" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field">
+                <label for="reason">Reason</label>
+                <textarea id="reason" name="reason" rows="5" minlength="10" maxlength="1000" required>{{ reason }}</textarea>
+            </div>
+            <div>
+                <button class="button primary">Send report</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

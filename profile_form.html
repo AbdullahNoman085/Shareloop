@@ -1,0 +1,27 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    Edit profile | ShareLoop
+{% endblock %}
+{% block content %}
+    <section class="panel form-panel">
+        <h1>Edit profile</h1>
+        <form class="listing-form" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field">
+                <label for="bio">About you</label>
+                <textarea id="bio"
+                          name="bio"
+                          rows="5"
+                          maxlength="500"
+                          {% if error %}aria-invalid="true" aria-describedby="bio-error"{% endif %}>{{ bio }}</textarea>
+                {% if error %}
+                    <p id="bio-error" class="field-error" role="alert">{{ error }}</p>
+                {% endif %}
+            </div>
+            <div>
+                <button class="button primary" type="submit">Save profile</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

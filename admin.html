@@ -1,0 +1,131 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    Admin panel | ShareLoop
+{% endblock %}
+{% block content %}
+    <div class="page-actions">
+        <h1>Admin panel</h1>
+        <a class="button primary" href="{{ url_for('moderation.activity') }}">Transaction records and issues</a>
+    </div>
+    <p>Review reports and moderate posts or accounts. Every change needs a reason and is recorded. Private conversations stay restricted to their participants.</p>
+    <h2 class="section-heading">Open reports</h2>
+    <div class="activity-list">
+        {% for report in reports %}
+            <article class="panel">
+                <h3>
+                    <a href="{{ url_for('item_details', item_id=report.item_id) }}">{{ report.name }}</a>
+                </h3>
+                <p>Reported by {{ report.username }} · {{ report.created_at }} UTC</p>
+                <p class="description">{{ report.reason }}</p>
+                <form class="listing-form"
+                      method="post"
+                      action="{{ url_for('moderation.dismiss_report', report_id=report.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="field">
+                        <label for="report-{{ report.id }}">Review reason</label>
+                        <textarea id="report-{{ report.id }}"
+                                  name="reason"
+                                  minlength="10"
+                                  maxlength="1000"
+                                  rows="2"
+                                  required></textarea>
+                    </div>
+                    <div>
+                        <button class="button action">Dismiss report</button>
+                    </div>
+                </form>
+            </article>
+        {% else %}
+            <p>No open reports on this page.</p>
+        {% endfor %}
+    </div>
+    <h2 class="section-heading">Posts</h2>
+    <div class="activity-list">
+        {% for item in items %}
+            <article class="panel">
+                <h3>
+                    <a href="{{ url_for('item_details', item_id=item.id) }}">{{ item.name }}</a>
+                </h3>
+                <p>By {{ item.username or 'Earlier unowned post' }} · {{ item.created_at ~ ' UTC' if item.created_at else 'Original date unknown' }} · {{ 'Removed by admin' if item.is_removed else item.status | capitalize }}</p>
+                {% if item.moderation_reason %}
+                    <p class="description">Last moderation reason · {{ item.moderation_reason }}</p>
+                {% endif %}
+                <form class="listing-form"
+                      method="post"
+                      action="{{ url_for('moderation.item_action', item_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden"
+                           name="action"
+                           value="{{ 'restore' if item.is_removed else 'remove' }}">
+                    <div class="field">
+                        <label for="item-{{ item.id }}">Reason for this action</label>
+                        <textarea id="item-{{ item.id }}"
+                                  name="reason"
+                                  minlength="10"
+                                  maxlength="1000"
+                                  rows="2"
+                                  required></textarea>
+                    </div>
+                    <div>
+                        <button class="button {{ 'action' if item.is_removed else 'danger' }}">{{ 'Restore post' if item.is_removed else 'Take down post' }}</button>
+                    </div>
+                </form>
+            </article>
+        {% else %}
+            <p>No posts on this page.</p>
+        {% endfor %}
+    </div>
+    <h2 class="section-heading">Accounts</h2>
+    <div class="activity-list">
+        {% for account in users %}
+            <article class="panel">
+                <h3>{{ account.username }}</h3>
+                <p>{{ 'Admin' if account.is_admin else 'Member' }} · {{ 'Suspended' if account.is_suspended else 'Active' }}</p>
+                {% if not account.is_admin %}
+                    <form class="listing-form"
+                          method="post"
+                          action="{{ url_for('moderation.user_action', user_id=account.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden"
+                               name="action"
+                               value="{{ 'restore' if account.is_suspended else 'suspend' }}">
+                        <div class="field">
+                            <label for="account-{{ account.id }}">Reason for this action</label>
+                            <textarea id="account-{{ account.id }}"
+                                      name="reason"
+                                      minlength="10"
+                                      maxlength="1000"
+                                      rows="2"
+                                      required></textarea>
+                        </div>
+                        <div>
+                            <button class="button action">{{ 'Restore account' if account.is_suspended else 'Suspend account' }}</button>
+                        </div>
+                    </form>
+                {% endif %}
+            </article>
+        {% else %}
+            <p>No accounts on this page.</p>
+        {% endfor %}
+    </div>
+    <h2 class="section-heading">Moderation log</h2>
+    <div class="activity-list">
+        {% for entry in log %}
+            <article class="panel">
+                <p><strong>{{ entry.action | replace('_', ' ') | capitalize }}</strong> by {{ entry.username }} · {{ entry.created_at }} UTC</p>
+                <p>Post {{ entry.item_id or '—' }} · Account {{ entry.user_id or '—' }}</p>
+                <p class="description">{{ entry.reason }}</p>
+            </article>
+        {% else %}
+            <p>No recorded actions on this page.</p>
+        {% endfor %}
+    </div>
+    <nav class="profile-menu" aria-label="Admin pages">
+        {% if page > 1 %}
+            <a href="{{ url_for('moderation.dashboard', page=page-1) }}">Previous page</a>
+        {% endif %}
+        <span>Page {{ page }}</span>
+        <a href="{{ url_for('moderation.dashboard', page=page+1) }}">Next page</a>
+    </nav>
+{% endblock %}

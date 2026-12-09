@@ -1,0 +1,33 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    Rate {{ target.username }} | ShareLoop
+{% endblock %}
+{% block content %}
+    <section class="panel form-panel">
+        <h1>Rate {{ target.username }}</h1>
+        <p>For {{ transaction.item_name }}</p>
+        {% if error %}
+            <p class="notice error" role="alert">{{ error }}</p>
+        {% endif %}
+        <form class="listing-form" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field">
+                <label for="stars">Rating</label>
+                <select id="stars" name="stars" required>
+                    <option value="">Choose a rating</option>
+                    {% for value in ["1", "2", "3", "4", "5"] %}
+                        <option value="{{ value }}"{% if stars == value %} selected{% endif %}>{{ value }} / 5</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="comment">Review (optional)</label>
+                <textarea id="comment" name="comment" maxlength="500" rows="4">{{ comment }}</textarea>
+            </div>
+            <div>
+                <button class="button primary" type="submit">Save rating</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}
