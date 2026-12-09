@@ -1,0 +1,29 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    Confirm admin access | ShareLoop
+{% endblock %}
+{% block content %}
+    <section class="panel form-panel">
+        <h1>Confirm admin access</h1>
+        <p>Re-enter your password. Admin access expires after 15 minutes.</p>
+        {% if error %}
+            <p class="notice error" role="alert">{{ error }}</p>
+        {% endif %}
+        <form class="listing-form" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field">
+                <label for="password">Admin password</label>
+                <input id="password"
+                       name="password"
+                       type="password"
+                       autocomplete="current-password"
+                       maxlength="128"
+                       required>
+            </div>
+            <div>
+                <button class="button primary">Open admin panel</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

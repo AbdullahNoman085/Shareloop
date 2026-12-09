@@ -1,0 +1,157 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}
+    {{ item.name }} | ShareLoop
+{% endblock %}
+{% block content %}
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="{{ url_for('browse') }}">Browse</a>
+        <span>/</span>
+        <a href="{{ url_for('browse', type=item.listing_type) }}">{{ 'Borrow' if item.listing_type == 'loan' else 'Buy' }}</a>
+        <span>/</span>
+        <span>{{ item.name }}</span>
+    </nav>
+    <div class="detail-grid">
+        <article class="detail-copy">
+            <header class="detail-heading">
+                <h1>{{ item.name }}</h1>
+                <p>{{ item.condition }} · <strong>{{ "Withdrawn" if item.is_archived else item.status | capitalize }}</strong></p>
+            </header>
+            {% if item.is_removed %}
+                <p class="notice error">Removed by admin · {{ item.moderation_reason }}</p>
+            {% endif %}
+            <section class="detail-section">
+                <h2>
+                    Photos <span class="field-help">({{ photos | length }})</span>
+                </h2>
+                {% if photos %}
+                    <div class="photo-grid">
+                        {% for photo in photos %}
+                            {% set image_url = url_for('photo', item_id=item.id, position=photo.position) %}
+                            <a href="{{ image_url }}" target="_blank" rel="noopener">
+                                <img class="detail-photo"
+                                     src="{{ image_url }}"
+                                     loading="lazy"
+                                     alt="{{ item.name }}, photo {{ photo.position }}">
+                            </a>
+                        {% endfor %}
+                    </div>
+                    <p class="field-help">Select a photo to see it in full.</p>
+                {% else %}
+                    <div class="photo-absence">{{ icon("camera") }} No photos added</div>
+                {% endif %}
+            </section>
+            <section class="detail-section">
+                <h2>About this item</h2>
+                <p class="description">{{ item.description if item.description else "The owner has not added a description." }}</p>
+            </section>
+            {% if item.listing_type == "loan" and item.lending_conditions %}
+                <section class="lending-conditions" aria-labelledby="conditions-heading">
+                    <h2 id="conditions-heading">Lending conditions</h2>
+                    <p class="description">{{ item.lending_conditions }}</p>
+                </section>
+            {% endif %}
+        </article>
+        <aside class="detail-actions" aria-label="Owner and listing actions">
+            <div class="detail-price">
+                {% if item.listing_type == "sale" %}
+                    <p>Asking price</p>
+                    <strong>{{ item.price_pence | pounds }}</strong>
+                {% else %}
+                    <p>Available to lend</p>
+                    <strong>Free to borrow</strong>
+                {% endif %}
+            </div>
+            {% if item.owner_name %}
+                <div class="seller-row">
+                    <span class="avatar" aria-hidden="true">{{ item.owner_name[0] | upper }}</span>
+                    <div>
+                        <a href="{{ url_for('profiles.view', user_id=item.owner_id) }}">{{ item.owner_name }}</a>
+                        <p>
+                            {% if item.owner_rating_count %}
+                                {{ "%.1f" | format(item.owner_rating) }}/5 from {{ item.owner_rating_count }} {{ 'rating' if item.owner_rating_count == 1 else 'ratings' }}
+                            {% else %}
+                                No ratings yet
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                <a class="field-help" href="{{ url_for('profiles.view', user_id=item.owner_id) }}">View profile and ratings</a>
+            {% endif %}
+            {# Contact stays available while borrowing and returning are being arranged. #}
+            {% if item.listing_type == "loan" and item.owner_id %}
+                <div class="contact-actions">
+                    {% if not g.user %}
+                        <a class="button action" href="{{ url_for('accounts.login') }}">Log in to contact lender</a>
+                    {% elif item.owner_id == g.user.id %}
+                        <a class="button action" href="{{ url_for('messages.inbox') }}">Messages about your items</a>
+                    {% elif item.status != "available" or item.is_archived or item.is_removed %}
+                        <a class="button action" href="{{ url_for('messages.contact', item_id=item.id) }}">Open lender chat</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+            {# The page shows relevant controls. The Python routes check permissions again. #}
+            {% if not item.owner_id %}
+                <p>This listing was posted before accounts were added. Repost from your account to trade it.</p>
+            {% elif not g.user and item.status == "available" %}
+                <p><a href="{{ url_for('accounts.login') }}">Log in</a> to make an offer or borrow an item.</p>
+            {% elif g.user and item.owner_id == g.user.id %}
+                <div class="form-actions">
+                    {% if item.status == "available" and not item.is_removed %}
+                        <a class="button action" href="{{ url_for('listings.edit', item_id=item.id) }}">Edit listing</a>
+                    {% endif %}
+                    <a class="button action" href="{{ url_for('trades.history') }}">Requests and history</a>
+                </div>
+                {% if item.listing_type == "sale" %}
+                    <p><a href="{{ url_for('offers.dashboard') }}">View offers for your listings</a></p>
+                {% endif %}
+            {% elif g.user and item.listing_type == "sale" %}
+                {% if my_offer %}
+                    <p><a href="{{ url_for('offers.thread', item_id=item.id, buyer_id=g.user.id) }}">View my offer</a></p>
+                {% endif %}
+                {% if pending_sale %}
+                    <p>The seller is confirming an agreed purchase.</p>
+                    <a href="{{ url_for('trades.history') }}">View my history</a>
+                {% elif item.status == "available" and not item.is_archived and not item.is_removed and item.owner_account_id and not item.owner_suspended and (not my_offer or my_offer.status != "pending") %}
+                    <form class="listing-form"
+                          action="{{ url_for('offers.start', item_id=item.id) }}"
+                          method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="listing_revision" value="{{ item.revision }}">
+                        <div class="field">
+                            <label for="amount">Your offer (£)</label>
+                            <input id="amount"
+                                   name="amount"
+                                   type="number"
+                                   step="0.01"
+                                   min="0.01"
+                                   max="1000000"
+                                   value="{{ '%.2f' | format(item.price_pence / 100) }}"
+                                   required>
+                        </div>
+                        <div class="field">
+                            <label for="note">Note for the seller (optional)</label>
+                            <textarea id="note"
+                                      name="note"
+                                      maxlength="300"
+                                      rows="3"
+                                      placeholder="For example, when could you collect it?"></textarea>
+                        </div>
+                        <div>
+                            <button class="button primary" type="submit">Send offer</button>
+                        </div>
+                    </form>
+                {% endif %}
+            {% elif g.user and not item.is_archived and ((item.status == "available" and not item.is_removed and item.owner_account_id and not item.owner_suspended) or item.borrower_id == g.user.id) %}
+                <p>Chat about dates and conditions, then agree the loan together.</p>
+                <a class="button primary"
+                   href="{{ url_for('messages.contact', item_id=item.id) }}">Borrow · start a conversation</a>
+                <p class="field-help">You can propose an item to lend in exchange. Both people confirm collection.</p>
+            {% endif %}
+            {% if g.user and g.user.id != item.owner_id %}
+                <p class="report-link"><a href="{{ url_for('moderation.report', item_id=item.id) }}">Report this listing</a></p>
+            {% endif %}
+        </aside>
+    </div>
+{% endblock %}

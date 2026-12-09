@@ -1,0 +1,18 @@
+{# Review lead: Unknown. Private account navigation and current-page highlighting. #}
+{# Each entry contains a destination, a label and the routes that select it. #}
+{% set sections = [
+    ('profiles.mine', 'My profile', ['profiles.view']),
+    ('listings.my_posts', 'My posts', ['listings.my_posts', 'listings.edit']),
+    ('trades.history', 'History', ['trades.history']),
+    ('messages.inbox', 'My messages', ['messages.inbox', 'messages.thread', 'messages.contact']),
+    ('offers.dashboard', 'My offers', ['offers.dashboard', 'offers.thread']),
+    ('accounts.security', 'Account security', ['accounts.security'])
+] %}
+<nav class="profile-menu" aria-label="My profile sections">
+    {% for destination, label, active_routes in sections %}
+        <a href="{{ url_for(destination) }}"
+           {% if request.endpoint in active_routes %}aria-current="page"{% endif %}>
+            {{ label }}
+        </a>
+    {% endfor %}
+</nav>

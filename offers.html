@@ -1,0 +1,37 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}
+    My offers | ShareLoop
+{% endblock %}
+{% block content %}
+    <div class="page-actions">
+        <div>
+            <h1>My offers</h1>
+            <p class="page-description">Your buying and selling conversations.</p>
+        </div>
+    </div>
+    <section class="panel inbox-panel">
+        <ul class="offer-history offer-inbox">
+            {% for row in conversations %}
+                <li>
+                    <div>
+                        <h2>
+                            <a href="{{ url_for('offers.thread', item_id=row.item_id, buyer_id=row.buyer_id) }}">{{ row.item_name }}</a>
+                        </h2>
+                        <p class="field-help">Buyer <a href="{{ url_for('profiles.view', user_id=row.buyer_id) }}">{{ row.buyer_name }}</a> · {{ row.status | capitalize }}</p>
+                    </div>
+                    <strong>{{ row.price_pence | pounds }}</strong>
+                    <a class="button action"
+                       href="{{ url_for('offers.thread', item_id=row.item_id, buyer_id=row.buyer_id) }}">View offer</a>
+                </li>
+            {% else %}
+                <li class="empty">
+                    <h2>No offers yet</h2>
+                    <p>Offers you send or receive will appear here.</p>
+                    <a href="{{ url_for('browse', type='sale') }}">Browse items for sale</a>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endblock %}

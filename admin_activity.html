@@ -1,0 +1,83 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    Transaction records | ShareLoop
+{% endblock %}
+{% block content %}
+    <div class="page-actions">
+        <div>
+            <p class="eyebrow">ADMIN PANEL</p>
+            <h1>Transaction records</h1>
+            <p>Items, participants and activity recorded in UTC.</p>
+        </div>
+        <a class="button action" href="{{ url_for('moderation.dashboard') }}">Posts and accounts</a>
+    </div>
+    <form class="admin-filters" method="get">
+        <div class="field">
+            <label for="q">Item or username</label>
+            <input id="q" name="q" value="{{ query }}" maxlength="100">
+        </div>
+        <div class="field">
+            <label for="day">Recorded date</label>
+            <input type="date" id="day" name="day" value="{{ day }}">
+        </div>
+        <div class="field">
+            <label for="state">Status</label>
+            <select id="state" name="state">
+                <option value="">All activity</option>
+                {% for value in ['pending','active','completed','cancelled','declined'] %}
+                    <option{% if state == value %} selected{% endif %}>{{ value }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="button primary">Filter records</button><a href="{{ url_for('moderation.activity') }}">Reset</a>
+    </form>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Posted by</th>
+                    <th>Borrower / buyer</th>
+                    <th>Status</th>
+                    <th>Recorded UTC</th>
+                    <th>Return by</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in records %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('moderation.activity_detail', transaction_id=record.id) }}">{{ record.item_name }}</a><small>#{{ record.id }} · {{ record.kind }}</small>
+                        </td>
+                        <td>{{ record.owner_name }}</td>
+                        <td>{{ record.member_name }}</td>
+                        <td>
+                            {{ record.state }}
+                            {% if record.dispute_open %}
+                                <strong class="field-error">· Issue open</strong>
+                            {% endif %}
+                        </td>
+                        <td>{{ record.created_at }}</td>
+                        <td>{{ record.due_date or '—' }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6">No records match these filters.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <nav class="form-actions" aria-label="Record pages">
+        {% if page > 1 %}
+            <a class="button action"
+               href="{{ url_for('moderation.activity', page=page-1, q=query, state=state, day=day) }}">Previous</a>
+        {% endif %}
+        <span>Page {{ page }}</span>
+        {% if has_next %}
+            <a class="button action"
+               href="{{ url_for('moderation.activity', page=page+1, q=query, state=state, day=day) }}">Next</a>
+        {% endif %}
+    </nav>
+{% endblock %}

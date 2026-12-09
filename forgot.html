@@ -1,0 +1,31 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    Recover account | ShareLoop
+{% endblock %}
+{% block content %}
+    <section class="panel form-panel">
+        <h1>Forgot your password?</h1>
+        {% if mail_enabled %}
+            <p>Enter the email address you registered with to request a reset link.</p>
+            <form class="listing-form" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="field">
+                    <label for="email">Email address</label>
+                    <input id="email"
+                           name="email"
+                           type="email"
+                           autocomplete="email"
+                           maxlength="254"
+                           required>
+                </div>
+                <div>
+                    <button class="button primary">Request reset email</button>
+                </div>
+            </form>
+        {% else %}
+            <p>Password recovery email is not set up on this website. Contact the site owner if you cannot sign in.</p>
+            <a class="button action" href="{{ url_for('accounts.login') }}">Back to log in</a>
+        {% endif %}
+    </section>
+{% endblock %}

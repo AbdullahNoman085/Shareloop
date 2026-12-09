@@ -1,0 +1,92 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}{{ item.name }} messages | ShareLoop{% endblock %}
+{% block content %}
+    <div class="conversation-layout">
+        <section class="panel conversation-panel">
+            <h1>{{ "Conversation with" if thread_id else "Contact" }} {{ other_name }}</h1>
+            <p>About <a href="{{ url_for('item_details', item_id=item.id) }}">{{ item.name }}</a></p>
+            <p><a href="{{ url_for('profiles.view', user_id=other_id) }}">View {{ other_name }}'s profile and ratings</a></p>
+            {% if item.lending_conditions %}
+                <details class="lending-conditions">
+                    <summary>Lending conditions</summary>
+                    <p class="description">{{ item.lending_conditions }}</p>
+                </details>
+            {% endif %}
+            {# Jinja escapes messages so user-supplied HTML is displayed as text. #}
+            {% if history %}
+                <ol class="message-history" aria-label="Conversation">
+                    {% for entry in history %}
+                        <li{% if entry.sender_id == g.user.id %} class="my-message"{% endif %}>
+                            <div class="message-meta">
+                                <strong>{{ entry.author_name }}</strong>
+                                <time>{{ entry.created_at }} UTC</time>
+                            </div>
+                            <p class="message-body">{{ entry.body }}</p>
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% else %}
+                <p>Ask about availability, collection or returning the item.</p>
+            {% endif %}
+            {# A POST sends a message. The redirect afterwards avoids resending on refresh. #}
+            {% set action = url_for('messages.thread', thread_id=thread_id) if thread_id else url_for('messages.contact', item_id=item.id) %}
+            <form class="listing-form" action="{{ action }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="field">
+                    <label for="body">{{ "Reply" if thread_id else "Your message" }}</label>
+                    <textarea id="body"
+                              name="body"
+                              rows="4"
+                              maxlength="1500"
+                              required
+                              {% if error %}aria-invalid="true" aria-describedby="message-error"{% endif %}>{{ body }}</textarea>
+                    {% if error %}
+                        <p class="field-error" id="message-error" role="alert">{{ error }}</p>
+                    {% endif %}
+                </div>
+                <div class="form-actions">
+                    <button class="button primary" type="submit">Send message</button>
+                    <a class="nav-link" href="{{ url_for('messages.inbox') }}">All messages</a>
+                </div>
+            </form>
+        </section>
+        <aside class="panel agreement-sidebar">
+            <h2>Arrange this loan</h2>
+            <ol class="loan-steps">
+                <li>Chat with the lender</li>
+                <li>Agree dates and conditions</li>
+                <li>Both confirm collection</li>
+                <li>Return and confirm receipt</li>
+            </ol>
+            <p class="field-help">Agreements and their activity are saved for both people and the admin. Private messages are visible to the participants.</p>
+            {% for loan in loan_records %}
+                <p><a class="button action"
+                      href="{{ url_for('loans.detail', transaction_id=loan.id) }}">Agreement #{{ loan.id }} · {{ loan.state }}</a></p>
+            {% endfor %}
+            {% set live = namespace(found=false) %}
+            {% for loan in loan_records %}
+                {% if loan.state in ["pending", "active"] %}
+                    {% set live.found = true %}
+                {% endif %}
+            {% endfor %}
+            {% if thread_id and not live.found and item.status == "available" and not item.is_removed and not item.is_archived %}
+                <details class="proposal-details">
+                    <summary>Propose dates and conditions</summary>
+                    <p>Send a message and wait for a reply before proposing the loan.</p>
+                    <form class="listing-form"
+                          method="post"
+                          action="{{ url_for('loans.propose', thread_id=thread_id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="listing_revision" value="{{ item.revision }}">
+                        {% set record = none %}
+                        {% include "_loan_form.html" %}
+                        <button class="button primary">Send proposal</button>
+                    </form>
+                </details>
+            {% elif not thread_id %}
+                <p>Send your first message to start arranging a loan.</p>
+            {% endif %}
+        </aside>
+    </div>
+{% endblock %}

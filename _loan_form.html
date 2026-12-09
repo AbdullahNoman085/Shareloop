@@ -1,0 +1,52 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{# Shared proposal fields keep revised terms visible before sending. #}
+<div class="form-row">
+    <div class="field">
+        <label for="start_date">Collection date</label>
+        <input type="date"
+               id="start_date"
+               name="start_date"
+               min="{{ today }}"
+               value="{{ record.start_date if record else today }}"
+               required>
+    </div>
+    <div class="field">
+        <label for="due_date">Return date</label>
+        <input type="date"
+               id="due_date"
+               name="due_date"
+               min="{{ today }}"
+               value="{{ record.due_date if record else '' }}"
+               required>
+    </div>
+</div>
+<div class="field">
+    <label for="conditions">Proposed lending conditions</label>
+    <textarea id="conditions"
+              name="conditions"
+              rows="4"
+              minlength="10"
+              maxlength="1000"
+              required
+              placeholder="Care, use, return condition and anything you need to agree">{{ record.lending_conditions if record else item.lending_conditions }}</textarea>
+</div>
+<div class="field">
+    <label for="collection_details">Collection and return arrangements</label>
+    <textarea id="collection_details"
+              name="collection_details"
+              rows="2"
+              minlength="5"
+              maxlength="300"
+              required
+              placeholder="Agree a meeting place and time">{{ record.collection_details if record else '' }}</textarea>
+</div>
+<div class="field">
+    <label for="exchange_item_id">Borrower's item offered in exchange <span class="optional">(optional)</span></label>
+    <select id="exchange_item_id" name="exchange_item_id">
+        <option value="">No item in exchange</option>
+        {% for choice in choices %}
+            <option value="{{ choice.id }}"{% if record and record.exchange_item_id == choice.id %} selected{% endif %}>{{ choice.name }}</option>
+        {% endfor %}
+    </select>
+    <p class="field-help">Choose one of the borrower's available lending posts. Both items are lent temporarily and returned together. The other person must accept.</p>
+</div>

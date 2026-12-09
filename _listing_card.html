@@ -1,0 +1,44 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% from "_icons.html" import icon %}
+{% macro listing_card(item, show_owner=false) -%}
+    <article class="listing {{ item.listing_type }} tone-{{ item.id % 3 }}">
+        <a class="listing-media"
+           href="{{ url_for('item_details', item_id=item.id) }}"
+           aria-label="View listing for {{ item.name }}">
+            {% if item.has_photo %}
+                <img class="listing-photo"
+                     src="{{ url_for('photo', item_id=item.id, position=1) }}"
+                     alt="{{ item.name }}"
+                     loading="lazy">
+            {% else %}
+                <span class="photo-placeholder">{{ icon("camera") }}<span>{{ item.name }}</span><small>Photo coming soon</small></span>
+            {% endif %}
+            <span class="listing-kind">{{ "To borrow" if item.listing_type == "loan" else "For sale" }}</span>
+        </a>
+        <div class="listing-body">
+            <div class="listing-meta">
+                <span>{{ item.condition }}</span>
+                <span>{{ "Reserved" if item.listing_type == "loan" and loan_reserved(item.id) else "Awaiting confirmation" if item.pending_sale else "Available" }}</span>
+            </div>
+            <h3>
+                <a href="{{ url_for('item_details', item_id=item.id) }}">{{ item.name }}</a>
+            </h3>
+            <p class="price{% if item.listing_type == 'loan' %} loan-price{% endif %}">
+                {{ item.price_pence | pounds if item.listing_type == "sale" else "Free to borrow" }}
+            </p>
+            {% if item.description %}
+                <p class="card-description">{{ item.description | truncate(92) }}</p>
+            {% endif %}
+            {% if show_owner and item.owner_id %}
+                <div class="listing-owner">
+                    <a href="{{ url_for('profiles.view', user_id=item.owner_id) }}">
+                        <span class="avatar avatar-tiny" aria-hidden="true">{{ item.owner_name[0] | upper }}</span>{{ item.owner_name }}
+                    </a>
+                    {% if item.owner_rating is not none %}
+                        <span class="rating-inline">{{ icon("star") }} {{ "%.1f" | format(item.owner_rating) }}<span class="visually-hidden"> out of 5</span></span>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </article>
+{%- endmacro %}

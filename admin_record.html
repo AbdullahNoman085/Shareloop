@@ -1,0 +1,102 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    Admin transaction #{{ record.id }} | ShareLoop
+{% endblock %}
+{% block content %}
+    <div class="page-actions">
+        <div>
+            <p class="eyebrow">ADMIN RECORD #{{ record.id }}</p>
+            <h1>{{ record.item_name }}</h1>
+        </div>
+        <a class="button action" href="{{ url_for('moderation.activity') }}">All records</a>
+    </div>
+    <section class="panel">
+        <dl class="agreement-facts">
+            <div>
+                <dt>Posted by</dt>
+                <dd>
+                    {{ record.owner_name }} · account #{{ record.owner_id }}
+                </dd>
+            </div>
+            <div>
+                <dt>Borrower / buyer</dt>
+                <dd>
+                    {{ record.member_name }} · account #{{ record.member_id }}
+                </dd>
+            </div>
+            <div>
+                <dt>Created UTC</dt>
+                <dd>
+                    {{ record.created_at }}
+                </dd>
+            </div>
+            <div>
+                <dt>State</dt>
+                <dd>
+                    {{ record.state }}
+                </dd>
+            </div>
+            <div>
+                <dt>Confirmed UTC</dt>
+                <dd>
+                    {{ record.confirmed_at or 'Not recorded' }}
+                </dd>
+            </div>
+            <div>
+                <dt>Completed UTC</dt>
+                <dd>
+                    {{ record.completed_at or 'Not recorded' }}
+                </dd>
+            </div>
+        </dl>
+        {% if loan %}
+            <h2>Account details at agreement creation</h2>
+            <p>{{ loan.owner_username }} · {{ loan.owner_email or 'No email' }}</p>
+            <p>{{ loan.member_username }} · {{ loan.member_email or 'No email' }}</p>
+            <p>These are account details supplied by members.</p>
+            <h2 class="section-heading">Agreement version {{ loan.version }}</h2>
+            <p>Collection {{ loan.start_date }} · Return {{ loan.due_date }}</p>
+            <p class="description">{{ record.lending_conditions }}</p>
+            <p class="description">{{ loan.collection_details }}</p>
+            <p>Exchange item {{ loan.exchange_item_name or 'None' }}</p>
+            <p>Accepted {{ loan.accepted_at or 'Awaiting agreement' }}</p>
+            {% if loan.dispute_open %}
+                <form class="listing-form"
+                      method="post"
+                      action="{{ url_for('moderation.resolve_loan', transaction_id=record.id) }}">
+                    <h2>Resolve reported issue</h2>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="field">
+                        <label for="resolution">Outcome</label>
+                        <select id="resolution" name="resolution">
+                            <option value="resume">Resume participant-managed process</option>
+                            {% if record.state == "pending" %}
+                                <option value="cancel">Cancel after checking that all items are with their owners</option>
+                            {% endif %}
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="reason">Review findings</label>
+                        <textarea id="reason" name="reason" minlength="10" maxlength="1000" required></textarea>
+                    </div>
+                    <button class="button primary">Save review outcome</button>
+                </form>
+            {% endif %}
+        {% else %}
+            <p class="description">{{ record.lending_conditions }}</p>
+        {% endif %}
+    </section>
+    <h2 class="section-heading">Dated activity</h2>
+    <ol class="event-list panel">
+        {% for entry in events %}
+            <li>
+                <strong>{{ entry.action }}</strong>
+                <p>{{ entry.username or 'System migration' }} · {{ entry.created_at }} UTC</p>
+                <pre>{{ entry.detail }}</pre>
+            </li>
+        {% else %}
+            <li>This earlier transaction has no detailed activity timeline.</li>
+        {% endfor %}
+    </ol>
+{% endblock %}

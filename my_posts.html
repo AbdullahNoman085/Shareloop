@@ -1,0 +1,59 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}
+    My posts | ShareLoop
+{% endblock %}
+{% block content %}
+    <div class="page-actions">
+        <div>
+            <h1>My posts</h1>
+            <p class="page-description">Edit your listings and keep availability up to date.</p>
+        </div>
+        <a class="button primary" href="{{ url_for('add_item') }}">{{ icon("plus") }} Post an item</a>
+    </div>
+    <div class="post-list">
+        {% for item in items %}
+            <article class="post-row">
+                <a class="post-thumbnail" href="{{ url_for('item_details', item_id=item.id) }}">
+                    {% if item.has_photo %}
+                        <img src="{{ url_for('photo', item_id=item.id, position=1) }}"
+                             alt="{{ item.name }}"
+                             loading="lazy">
+                    {% else %}
+                        {{ icon("camera") }}<span class="visually-hidden">{{ item.name }}</span>
+                    {% endif %}
+                </a>
+                <div class="post-information">
+                    <h2>
+                        <a href="{{ url_for('item_details', item_id=item.id) }}">{{ item.name }}</a>
+                    </h2>
+                    <p class="field-help">{{ "For sale" if item.listing_type == "sale" else "To borrow" }} · <strong>{{ "Removed by admin" if item.is_removed else "Withdrawn" if item.is_archived else item.status | capitalize }}</strong></p>
+                    {% if item.is_removed %}
+                        <p class="field-error">{{ item.moderation_reason }}</p>
+                    {% endif %}
+                </div>
+                <div class="post-actions">
+                    {% if item.status == "available" and not item.is_removed %}
+                        <a class="button action" href="{{ url_for('listings.edit', item_id=item.id) }}">Edit listing</a>
+                        <form method="post" action="{{ url_for('listings.visibility', item_id=item.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden"
+                                   name="action"
+                                   value="{{ 'restore' if item.is_archived else 'archive' }}">
+                            <button class="button quiet" type="submit">{{ "Relist" if item.is_archived else "Withdraw" }}</button>
+                        </form>
+                    {% elif item.status != "available" %}
+                        <a class="button action" href="{{ url_for('trades.history') }}">Manage in History</a>
+                    {% endif %}
+                </div>
+            </article>
+        {% else %}
+            <section class="panel empty">
+                <h2>No posts yet</h2>
+                <p>You have not posted any items yet.</p>
+                <a class="button primary" href="{{ url_for('add_item') }}">Post an item</a>
+            </section>
+        {% endfor %}
+    </div>
+{% endblock %}

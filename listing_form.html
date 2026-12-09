@@ -1,0 +1,163 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    {{ "Edit listing" if item is defined else "Post a listing" }} | ShareLoop
+{% endblock %}
+{% block content %}
+    <div class="form-layout">
+        <aside class="form-intro">
+            <h1>{{ "Edit listing" if item is defined else "Post a listing" }}</h1>
+            <p>Tell people what you have and whether it is for sale or available to borrow.</p>
+            <p class="small-note">A clear description and a few photos help people decide. You can add 0–10 photos and update your post later.</p>
+        </aside>
+        <section class="panel form-panel">
+            <h2>Item details</h2>
+            {% if errors %}
+                <p class="notice error" role="alert">Check the highlighted fields and submit again.</p>
+            {% endif %}
+            {# Multipart encoding sends the photo files along with the text fields. #}
+            <form class="listing-form"
+                  method="post"
+                  action="{{ url_for('listings.edit', item_id=item.id) if item is defined else url_for('add_item') }}"
+                  enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if item is defined %}
+                    <input type="hidden" name="revision" value="{{ item.revision }}">
+                {% endif %}
+                <div class="field">
+                    <label for="name">Item name</label>
+                    <input id="name"
+                           name="name"
+                           maxlength="80"
+                           value="{{ values.get('name', '') }}"
+                           required
+                           {% if errors.name %} aria-invalid="true" aria-describedby="name-error"{% endif %}>
+                    {% if errors.name %}
+                        <p class="field-error" id="name-error">{{ errors.name }}</p>
+                    {% endif %}
+                </div>
+                {# Sales and loans share the item details but use different price rules. #}
+                <div class="form-row">
+                    <div class="field">
+                        <label for="condition">Condition</label>
+                        <select id="condition"
+                                name="condition"
+                                required
+                                {% if errors.condition %} aria-invalid="true" aria-describedby="condition-error"{% endif %}>
+                            <option value="">Choose a condition</option>
+                            <option value="New"{% if values.get('condition') == 'New' %} selected{% endif %}>New</option>
+                            <option value="Used"{% if values.get('condition') == 'Used' %} selected{% endif %}>Used</option>
+                        </select>
+                        {% if errors.condition %}
+                            <p class="field-error" id="condition-error">{{ errors.condition }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="field">
+                        <label for="listing_type">Listing type</label>
+                        <select id="listing_type"
+                                name="listing_type"
+                                required
+                                {% if errors.listing_type %} aria-invalid="true" aria-describedby="type-error"{% endif %}>
+                            <option value="">Choose a listing type</option>
+                            <option value="sale"{% if values.get('listing_type') == 'sale' %} selected{% endif %}>For sale</option>
+                            <option value="loan"{% if values.get('listing_type') == 'loan' %} selected{% endif %}>To borrow (free)</option>
+                        </select>
+                        {% if errors.listing_type %}
+                            <p class="field-error" id="type-error">{{ errors.listing_type }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="field"
+                     id="price-fields"{% if values.get('listing_type') == 'loan' %} hidden{% endif %}>
+                    <label for="price">Sale price (£)</label>
+                    <input id="price"
+                           name="price"
+                           type="number"
+                           inputmode="decimal"
+                           step="0.01"
+                           min="0.01"
+                           max="1000000"
+                           value="{{ values.get('price', '') }}"
+                           aria-describedby="price-help{% if errors.price %} price-error{% endif %}"
+                           {% if errors.price %} aria-invalid="true"{% endif %}>
+                    <p class="field-help" id="price-help">Enter your asking price. Buyers can make an offer.</p>
+                    {% if errors.price %}
+                        <p class="field-error" id="price-error">{{ errors.price }}</p>
+                    {% endif %}
+                </div>
+                <div class="field">
+                    <label for="description">Description <span class="optional">(optional)</span></label>
+                    <textarea id="description"
+                              name="description"
+                              maxlength="240"
+                              rows="3"
+                              {% if errors.description %} aria-invalid="true" aria-describedby="description-error"{% endif %}>{{ values.get('description', '') }}</textarea>
+                    {% if errors.description %}
+                        <p class="field-error" id="description-error">{{ errors.description }}</p>
+                    {% endif %}
+                </div>
+                {# This field belongs to loan listings. It also works without JavaScript. #}
+                <div class="field" id="lending-fields">
+                    <label for="lending_conditions">Lending conditions <span class="optional">(optional)</span></label>
+                    <textarea id="lending_conditions"
+                              name="lending_conditions"
+                              rows="4"
+                              maxlength="1000"
+                              aria-describedby="lending-help{% if errors.lending_conditions %} lending-error{% endif %}"
+                              {% if errors.lending_conditions %}aria-invalid="true"{% endif %}>{{ values.get('lending_conditions', '') }}</textarea>
+                    <p class="field-help" id="lending-help">
+                        For free loans, add the return date, collection arrangements or how to care for the item.
+                        Borrowers can read these conditions before borrowing.
+                    </p>
+                    {% if errors.lending_conditions %}
+                        <p class="field-error" id="lending-error">{{ errors.lending_conditions }}</p>
+                    {% endif %}
+                </div>
+                {# The server checks photo count and contents, then saves compact copies. #}
+                {% if existing_photos %}
+                    <fieldset class="existing-photos">
+                        <legend>Current photos</legend>
+                        <div class="photo-grid">
+                            {% for photo in existing_photos %}
+                                <label class="photo-choice">
+                                    <img class="detail-photo"
+                                         src="{{ url_for('photo', item_id=item.id, position=photo.position) }}"
+                                         alt="Current photo {{ photo.position }}">
+                                    <span class="check-row">
+                                        <input type="checkbox" name="remove_photos" value="{{ photo.position }}">
+                                        <span>Remove</span>
+                                    </span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                {% endif %}
+                <div class="field">
+                    <label for="photos">Item photos <span class="optional">(optional)</span></label>
+                    <input id="photos"
+                           name="photos"
+                           type="file"
+                           multiple
+                           accept=".jpg,.jpeg,.png,.webp"
+                           aria-describedby="photos-help{% if errors.photos %} photos-error{% endif %}"
+                           {% if errors.photos %}aria-invalid="true"{% endif %}>
+                    <p class="field-help" id="photos-help">
+                        Photos are optional. Add 0–10 JPEG, PNG or WebP pictures in total.
+                        Small photos are fine. There is no minimum file size.
+                        Choose your photos again if you need to resubmit.
+                    </p>
+                    {% if errors.photos %}
+                        <p class="field-error" id="photos-error">{{ errors.photos }}</p>
+                    {% endif %}
+                </div>
+                <div class="form-actions">
+                    <button class="button primary" type="submit">{{ "Save changes" if item is defined else "Post listing" }}</button>
+                    <a class="nav-link" href="{{ url_for('browse') }}">Cancel</a>
+                </div>
+            </form>
+        </section>
+    </div>
+{% endblock %}
+{% block scripts %}
+    <script src="{{ url_for('static', filename='listing.js') }}" defer></script>
+{% endblock %}

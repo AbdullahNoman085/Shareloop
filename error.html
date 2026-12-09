@@ -1,0 +1,13 @@
+{# Review lead: Unknown. HTML structure and Jinja display rules. #}
+{% extends "base.html" %}
+{% block title %}
+    {{ heading }} | ShareLoop
+{% endblock %}
+{% block content %}
+    {# Reuse the same error page for form and upload problems. #}
+    <section class="panel">
+        <h1>{{ heading }}</h1>
+        <p>{{ message }}</p>
+        <a class="button primary" href="{{ url_for('browse') }}">Back to listings</a>
+    </section>
+{% endblock %}
