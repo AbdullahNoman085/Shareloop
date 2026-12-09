@@ -1,0 +1,492 @@
+/* Review lead: Tanha. See TEAM.md for the agreed work areas. */
+
+/* ShareLoop's browsing, conversations and agreement records share one palette. */
+:root {
+    --brand: #14634b;
+    --brand-dark: #114735;
+    --ink: #203c33;
+    --coral: #a83c27;
+    --line: #dce6df;
+    background: #f6f8f5;
+}
+
+.shell {
+    width: min(78rem, calc(100% - 3rem));
+}
+
+.site-header {
+    border-top: 0;
+    background: #fff;
+}
+
+.header-inner {
+    min-height: 88px;
+}
+
+.brand {
+    font-size: 1.8rem;
+}
+
+.button {
+    border-radius: 10px;
+    min-height: 46px;
+    padding: .7rem 1.1rem;
+    transition: background .18s ease, transform .18s ease;
+}
+
+.button:hover {
+    transform: translateY(-1px);
+}
+
+main {
+    padding-top: 1.6rem;
+}
+
+.eyebrow {
+    font-size: .8rem;
+    font-weight: 750;
+    letter-spacing: .13em;
+    color: var(--brand);
+    margin: 0 0 1rem;
+}
+
+.browse-hero {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    overflow: hidden;
+    border-radius: 22px;
+    background: #e5efdc;
+    min-height: 420px;
+    margin-bottom: 2.3rem;
+}
+
+.hero-copy {
+    padding: clamp(1.8rem, 4vw, 3.5rem);
+    align-self: center;
+}
+
+.hero-copy h1 {
+    font-family: Georgia, serif;
+    font-size: clamp(2.7rem, 4.5vw, 4.15rem);
+    line-height: 1.02;
+    font-weight: 500;
+    letter-spacing: -.045em;
+}
+
+.hero-copy h1 em {
+    color: #a3422b;
+    font-weight: 500;
+}
+
+.hero-copy>p:not(.eyebrow) {
+    color: #486050;
+    margin-block: 1.3rem;
+}
+
+.hero-copy .form-actions {
+    gap: 1rem;
+}
+
+.hero-sell {
+    color: var(--brand-dark);
+    font-weight: 650;
+    font-size: .9rem;
+}
+
+.hero-image {
+    position: relative;
+    min-width: 0;
+}
+
+.hero-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 52% center;
+    position: absolute;
+}
+
+.image-caption {
+    position: absolute;
+    bottom: 1.3rem;
+    left: 1.3rem;
+    right: 1.3rem;
+    width: fit-content;
+    background: #fff7eb;
+    color: #493724;
+    padding: .65rem .9rem;
+    border-radius: 6px;
+    font-size: .875rem;
+}
+
+.discovery-bar {
+    margin-bottom: 1rem;
+}
+
+.discovery-bar h2 {
+    font-size: 1.5rem;
+}
+
+.discovery-bar p {
+    color: var(--muted);
+    margin: .25rem 0;
+    font-size: .94rem;
+}
+
+.browse-search {
+    border-radius: 12px;
+    padding: .5rem .5rem .5rem 1rem;
+}
+
+.filters {
+    margin-top: 1.15rem;
+    padding-bottom: 1.4rem;
+    gap: .7rem;
+}
+
+.filters a {
+    border-radius: 8px;
+    padding: .65rem 1.3rem;
+}
+
+.filters .filter-loan[aria-current='page'] {
+    background: #dcebc8;
+    color: #244d2d;
+    border-color: #9db784;
+}
+
+.listing {
+    border-radius: 15px;
+    box-shadow: 0 4px 12px #163d2910;
+    transition: box-shadow .2s, transform .2s;
+}
+
+.listing:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px #163d291c;
+}
+
+.listing-media {
+    height: 220px;
+}
+
+.listing-photo {
+    padding: .65rem;
+}
+
+.listing-body {
+    padding: 1.1rem;
+    gap: .5rem;
+}
+
+.listing h3 {
+    font-size: 1.15rem;
+}
+
+.listing-kind {
+    background: #fff4ea;
+    border: 0;
+    padding: .3rem .65rem;
+    border-radius: 6px;
+    font-size: .875rem;
+}
+
+.loan .listing-kind {
+    background: #e2f0cf;
+    color: #265335;
+}
+
+.listing-owner {
+    border-top: 1px solid var(--line);
+    margin-top: .6rem;
+    font-size: .875rem;
+}
+
+.photo-placeholder {
+    color: #4c6054;
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.photo-placeholder>span {
+    font-family: Georgia, serif;
+    font-size: 1.5rem;
+    line-height: 1.2;
+}
+
+.photo-placeholder small {
+    font-size: .875rem;
+}
+
+.panel {
+    border-radius: 14px;
+}
+
+.detail-actions {
+    border-radius: 16px;
+    border-top: 5px solid #dcebc8;
+}
+
+.detail-photo {
+    max-height: 200px;
+    object-fit: contain;
+}
+
+.profile-header {
+    background: #e8eee0;
+    padding: 1.8rem;
+    border-radius: 16px;
+}
+
+.profile-menu a {
+    min-height: 44px;
+}
+
+.conversation-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+    gap: 1.4rem;
+    align-items: start;
+}
+
+.conversation-panel {
+    max-width: none;
+    width: 100%;
+}
+
+.agreement-sidebar {
+    background: #edf1df;
+}
+
+.loan-steps {
+    padding-left: 1.2rem;
+}
+
+.loan-steps li {
+    padding: .45rem 0 .45rem .3rem;
+}
+
+.proposal-details {
+    margin-top: 1.4rem;
+    border-top: 1px solid #cdd8c9;
+    padding-top: 1rem;
+}
+
+.proposal-details>summary {
+    cursor: pointer;
+    font-weight: 650;
+    color: var(--brand-dark);
+}
+
+.message-history {
+    max-height: 38rem;
+    overflow-y: auto;
+    padding-inline: .5rem;
+}
+
+.message-history li {
+    background: #f1eafa;
+    border: 0;
+    padding: 1rem;
+}
+
+.message-history .my-message {
+    background: #e0edd5;
+}
+
+.message-meta time,
+.message-inbox time {
+    font-size: .875rem;
+}
+
+.agreement-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-block: 1.5rem;
+}
+
+.agreement-facts>div {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: .8rem;
+    min-width: 0;
+}
+
+.agreement-facts dt {
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.agreement-facts dd {
+    margin: .3rem 0 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.event-list {
+    list-style: none;
+    padding-left: 0;
+}
+
+.event-list.panel {
+    padding: 1.5rem;
+}
+
+.event-list li {
+    border-left: 3px solid #b3cf94;
+    padding: 0 0 1.3rem 1rem;
+}
+
+.event-list li:last-child {
+    padding-bottom: 0;
+}
+
+.event-list p {
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.event-list pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: inherit;
+    font-size: .875rem;
+    background: #f5f7f1;
+    border-radius: 6px;
+    padding: .8rem;
+}
+
+.admin-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .9rem;
+    align-items: end;
+    margin: 1.5rem 0;
+}
+
+.admin-filters .field {
+    flex: 1 1 160px;
+}
+
+.table-scroll {
+    overflow-x: auto;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: .9rem;
+    text-align: left;
+}
+
+th {
+    background: #e3edda;
+    color: #2b4935;
+}
+
+th,
+td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+}
+
+td small {
+    display: block;
+    color: var(--muted);
+    margin-top: .3rem;
+}
+
+@media (max-width: 900px) {
+    .hero-copy {
+        padding: 2rem;
+    }
+
+    .hero-copy h1 {
+        font-size: 3rem;
+    }
+
+    .conversation-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .listing-media {
+        height: 190px;
+    }
+}
+
+@media (max-width: 600px) {
+    .shell {
+        width: calc(100% - 2rem);
+    }
+
+    .browse-hero {
+        grid-template-columns: 1fr;
+        border-radius: 16px;
+    }
+
+    .hero-copy {
+        padding: 1.6rem;
+    }
+
+    .hero-copy h1 {
+        font-size: 2.8rem;
+    }
+
+    .hero-image {
+        min-height: 220px;
+    }
+
+    .hero-image img {
+        object-position: center 58%;
+    }
+
+    .hero-copy .form-actions {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .listing-media {
+        height: 155px;
+    }
+
+    .listing-body {
+        padding: .8rem;
+    }
+
+    .listing h3 {
+        font-size: 1rem;
+    }
+
+    .photo-placeholder>span {
+        font-size: 1.15rem;
+    }
+
+    .photo-placeholder small {
+        display: none;
+    }
+
+    .listing-owner {
+        font-size: .875rem;
+    }
+
+    .header-inner {
+        min-height: auto;
+    }
+
+    .agreement-facts {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+    }
+}
