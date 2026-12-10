@@ -1,0 +1,31 @@
+# This deployment uses paid persistent storage. Review Render's displayed cost.
+# All service files, including this file, belong at the repository root.
+services:
+  - type: web
+    name: shareloop
+    runtime: python
+    plan: 0.5c-512mb
+    autoDeployTrigger: off
+    buildCommand: pip install -r requirements.txt
+    startCommand: python serve.py
+    healthCheckPath: /health
+    disk:
+      name: shareloop-data
+      mountPath: /var/data/shareloop
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.14
+      - key: SHARELOOP_ENV
+        value: production
+      - key: SHARELOOP_DATA_DIR
+        value: /var/data/shareloop
+      - key: SHARELOOP_SECRET_KEY
+        generateValue: true
+      - key: SHARELOOP_TRUST_PROXY
+        value: '1'
+      # PUBLIC_URL defaults to Render's own RENDER_EXTERNAL_URL.
+      # Set SHARELOOP_PUBLIC_URL separately after adding a custom domain.
+      # Recovery email is optional; registration never needs SMTP.
+      - key: SHARELOOP_MAIL_BACKEND
+        value: disabled

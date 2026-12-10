@@ -1,0 +1,32 @@
+.venv/
+__pycache__/
+*.py[cod]
+marketplace.db*
+.env
+Thumbs.db
+.DS_Store
+
+# Startup diagnostics and saved Python environments.
+startup.log
+.venv-backup-*/
+instance/
+*.backup.db
+*.zip
+
+# Keep local databases, backups, credentials and tooling caches out of GitHub.
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.key
+*.pem
+*.log
+.env.*
+!.env.example
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
